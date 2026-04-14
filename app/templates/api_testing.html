@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% set active_page = "api" %}
+
+{% block title %}API Testing - Playwright Test Hub{% endblock %}
+
+{% block content %}
+<div class="flex h-full">
+    <!-- Left Panel: Request Builder -->
+    <div class="w-[520px] shrink-0 border-r border-surface-light overflow-y-auto p-4 space-y-4">
+        <!-- Request URL -->
+        <div class="card">
+            <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Request</label>
+            <div class="flex gap-2 mt-2">
+                <select id="reqMethod" class="input w-28 shrink-0" onchange="updateMethodColor()">
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                    <option value="PUT">PUT</option>
+                    <option value="DELETE">DELETE</option>
+                    <option value="PATCH">PATCH</option>
+                </select>
+                <input type="text" id="reqUrl" class="input" placeholder="https://api.example.com/endpoint">
+                <button onclick="sendRequest()" id="sendBtn" class="btn btn-primary shrink-0">Send</button>
+            </div>
+        </div>
+
+        <!-- Tabs: Headers / Body / Auth / Params -->
+        <div class="card">
+            <div class="flex border-b border-surface-light -mx-1.5 mb-3">
+                <button class="tab-btn active" onclick="switchTab(this, 'headersTab')">Headers</button>
+                <button class="tab-btn" onclick="switchTab(this, 'bodyTab')">Body</button>
+                <button class="tab-btn" onclick="switchTab(this, 'authTab')">Auth</button>
+                <button class="tab-btn" onclick="switchTab(this, 'paramsTab')">Params</button>
+            </div>
+
+            <!-- Headers Tab -->
+            <div id="headersTab" class="tab-content">
+                <div id="headersList" class="space-y-2"></div>
+                <button onclick="addHeader()" class="btn btn-secondary btn-sm mt-2">+ Add Header</button>
+            </div>
+
+            <!-- Body Tab -->
+            <div id="bodyTab" class="tab-content" style="display:none;">
+                <div class="flex gap-2 mb-2">
+                    <select id="bodyType" class="input input-sm w-32">
+                        <option value="json">JSON</option>
+                        <option value="text">Raw Text</option>
+                        <option value="form">Form Data</option>
+                    </select>
+                </div>
+                <textarea id="reqBody" class="input font-mono text-xs" rows="8" placeholder='{"key": "value"}'></textarea>
+            </div>
+
+            <!-- Auth Tab -->
+            <div id="authTab" class="tab-content" style="display:none;">
+                <div class="space-y-2">
+                    <select id="authType" class="input input-sm" onchange="toggleAuthFields()">
+                        <option value="none">No Auth</option>
+                        <option value="bearer">Bearer Token</option>
+                        <option value="basic">Basic Auth</option>
+                    </select>
+                    <div id="authFields" style="display:none;">
+                        <input type="text" id="authValue" class="input input-sm" placeholder="Token or Base64 credentials">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Params Tab -->
+            <div id="paramsTab" class="tab-content" style="display:none;">
+                <div id="paramsList" class="space-y-2"></div>
+                <button onclick="addParam()" class="btn btn-secondary btn-sm mt-2">+ Add Parameter</button>
+            </div>
+        </div>
+
+        <!-- Assertions -->
+        <div class="card">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-white">Assertions</h3>
+                <button onclick="addAssertion()" class="btn btn-secondary btn-sm">+ Add</button>
+            </div>
+            <div id="assertionsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Chain Builder -->
+        <div class="card">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-white">Request Chain</h3>
+                <div class="flex gap-1">
+                    <button onclick="addToChain()" class="btn btn-secondary btn-sm">+ Add Current</button>
+                    <button onclick="runChain()" class="btn btn-success btn-sm">Run Chain</button>
+                </div>
+            </div>
+            <div id="chainList" class="space-y-1 text-xs"></div>
+            <div id="chainVars" class="mt-2" style="display:none;">
+                <label class="text-xs text-slate-400">Variables (JSON)</label>
+                <textarea id="chainVariables" class="input input-sm font-mono mt-1" rows="2" placeholder='{"token": "abc123"}'>{}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: Response -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Response Header -->
+        <div class="flex items-center justify-between px-4 py-2 bg-surface border-b border-surface-light">
+            <div class="flex items-center gap-3">
+                <span class="text-sm font-medium text-white">Response</span>
+                <span id="resStatus" class="badge badge-pending" style="display:none;"></span>
+                <span id="resDuration" class="text-xs text-slate-400" style="display:none;"></span>
+            </div>
+            <div id="resActions" style="display:none;" class="flex gap-1">
+                <button onclick="copyResponse()" class="btn btn-secondary btn-sm">Copy</button>
+                <button onclick="formatResponse()" class="btn btn-secondary btn-sm">Format</button>
+            </div>
+        </div>
+
+        <!-- Response Tabs -->
+        <div class="flex border-b border-surface-light bg-surface px-4">
+            <button class="tab-btn active" onclick="switchResTab(this, 'resBodyTab')">Body</button>
+            <button class="tab-btn" onclick="switchResTab(this, 'resHeadersTab')">Headers</button>
+            <button class="tab-btn" onclick="switchResTab(this, 'resAssertionsTab')">Assertions</button>
+        </div>
+
+        <!-- Response Body -->
+        <div id="resBodyTab" class="res-tab flex-1 overflow-auto p-4">
+            <div id="resPlaceholder" class="flex items-center justify-center h-full text-slate-400">
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <p class="text-sm">Send a request to see the response</p>
+                </div>
+            </div>
+            <pre id="resBody" class="text-xs font-mono text-slate-200 whitespace-pre-wrap" style="display:none;"></pre>
+        </div>
+
+        <!-- Response Headers -->
+        <div id="resHeadersTab" class="res-tab flex-1 overflow-auto p-4" style="display:none;">
+            <div id="resHeadersList" class="space-y-1 text-xs"></div>
+        </div>
+
+        <!-- Assertions Results -->
+        <div id="resAssertionsTab" class="res-tab flex-1 overflow-auto p-4" style="display:none;">
+            <div id="resAssertionsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Chain Results -->
+        <div id="chainResultsPanel" class="border-t border-surface-light bg-surface-dark" style="display:none;">
+            <div class="flex items-center justify-between px-4 py-2 border-b border-surface-light bg-surface">
+                <span class="text-xs font-medium text-slate-400">Chain Results</span>
+                <span id="chainReportLink"></span>
+            </div>
+            <div id="chainResults" class="p-3 overflow-y-auto max-h-48 space-y-1 text-xs"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/api-testing.js"></script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% set active_page = "pr_analyser" %}
+
+{% block title %}PR Analyser - Playwright Test Hub{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col h-full">
+
+    <!-- Top Bar: Enterprise / Repo / PR selection -->
+    <div class="p-4 border-b border-surface-light bg-surface">
+        <div class="flex items-end gap-3 flex-wrap">
+            <div class="min-w-[200px]">
+                <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Enterprise</label>
+                <select id="enterpriseSelect" class="input mt-1" onchange="onEnterpriseChange()">
+                    <option value="">Select enterprise...</option>
+                </select>
+            </div>
+            <div class="min-w-[200px]">
+                <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Repository</label>
+                <select id="repoSelect" class="input mt-1" disabled>
+                    <option value="">Select repo...</option>
+                </select>
+            </div>
+            <div class="w-[140px]">
+                <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">PR Number</label>
+                <input type="number" id="prNumber" class="input mt-1" placeholder="e.g. 1234" min="1">
+            </div>
+            <button onclick="startAnalysis()" id="analyseBtn" class="btn btn-primary h-[38px] px-5 shrink-0">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                Analyse PR
+            </button>
+        </div>
+    </div>
+
+    <!-- Status / Progress -->
+    <div id="statusBar" class="px-4 py-2 border-b border-surface-light bg-surface-dark text-xs" style="display:none;">
+        <div class="flex items-center gap-2">
+            <div id="statusSpinner" class="w-3 h-3 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
+            <span id="statusText" class="text-slate-400">Initializing...</span>
+        </div>
+    </div>
+
+    <!-- Main content: scrollable analysis results -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-4" id="resultsArea">
+
+        <!-- Empty state -->
+        <div id="emptyState" class="flex flex-col items-center justify-center h-full text-center">
+            <svg class="w-16 h-16 text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+            </svg>
+            <p class="text-slate-400">Select an enterprise, repository and PR number to begin analysis</p>
+            <p class="text-xs text-slate-600 mt-1">Configure enterprises in <a href="/settings" class="text-accent hover:text-accent-hover">Settings</a></p>
+        </div>
+
+        <!-- PR Info Card (shown after fetch) -->
+        <div id="prInfoCard" class="card" style="display:none;">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white" id="prTitle">--</h3>
+                <span id="prNumberBadge" class="text-xs px-2 py-0.5 rounded-full bg-accent/20 text-accent">#--</span>
+            </div>
+            <div class="flex gap-4 mt-2 text-xs text-slate-400">
+                <span>Author: <span class="text-slate-300" id="prAuthor">--</span></span>
+                <span>Base: <span class="text-slate-300" id="prBase">--</span></span>
+                <span>Head: <span class="text-slate-300" id="prHead">--</span></span>
+                <span>Files: <span class="text-slate-300" id="prFileCount">--</span></span>
+            </div>
+            <div id="prFileList" class="mt-2 flex flex-wrap gap-1"></div>
+        </div>
+
+        <!-- Analysis Output (streamed markdown) -->
+        <div id="analysisCard" class="card" style="display:none;">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-white">Analysis Results</h3>
+                <span id="analysisDuration" class="text-xs text-slate-500"></span>
+            </div>
+            <div id="analysisContent" class="prose prose-invert prose-sm max-w-none
+                [&_table]:w-full [&_table]:text-xs [&_table]:border-collapse
+                [&_th]:bg-surface-dark [&_th]:text-slate-300 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:border [&_th]:border-surface-light
+                [&_td]:px-3 [&_td]:py-2 [&_td]:border [&_td]:border-surface-light [&_td]:text-slate-300
+                [&_h1]:text-lg [&_h1]:text-white [&_h1]:font-bold [&_h1]:mt-4 [&_h1]:mb-2
+                [&_h2]:text-base [&_h2]:text-white [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2
+                [&_h3]:text-sm [&_h3]:text-white [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1
+                [&_h4]:text-sm [&_h4]:text-slate-300 [&_h4]:font-medium [&_h4]:mt-2 [&_h4]:mb-1
+                [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-xs [&_ul]:text-slate-300
+                [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:text-xs [&_ol]:text-slate-300
+                [&_li]:mb-1
+                [&_code]:bg-surface-dark [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-xs [&_code]:text-green-400
+                [&_pre]:bg-surface-dark [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto
+                [&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-3 [&_blockquote]:text-slate-400
+                [&_strong]:text-white
+                [&_input[type=checkbox]]:mr-1.5
+                ">
+            </div>
+        </div>
+
+        <!-- Error display -->
+        <div id="errorCard" class="card border-red-500/30" style="display:none;">
+            <div class="flex items-center gap-2 text-red-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span class="font-semibold text-sm">Error</span>
+            </div>
+            <p id="errorText" class="text-sm text-red-300 mt-2"></p>
+        </div>
+
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div id="actionBar" class="p-3 border-t border-surface-light bg-surface" style="display:none;">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-2">
+                <label class="text-xs font-medium text-slate-400 shrink-0 whitespace-nowrap">App URL to test:</label>
+                <input type="url" id="prTargetUrlInput" class="input flex-1 text-sm"
+                    placeholder="https://dev-app.example.com  (required before running tests)"
+                    oninput="persistPrTargetUrl(this.value)">
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs text-slate-500" id="actionBarInfo">--</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="runTestsFromAnalysis()" id="runTestsBtn" class="btn btn-sm px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-semibold">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Run Tests with Playwright
+                    </button>
+                    <button onclick="postToPR()" id="postPrBtn" class="btn btn-secondary btn-sm px-4 py-2">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+                        Post Results to PR
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post to PR Modal -->
+    <div id="postPrModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" style="display:none;">
+        <div class="bg-surface border border-surface-light rounded-xl p-6 w-full max-w-lg shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2">Post Analysis to PR</h3>
+            <p class="text-xs text-slate-400 mb-4">This will post the analysis results as a comment on the PR.</p>
+            <textarea id="prCommentBody" class="input mt-1 h-48 font-mono text-xs" readonly></textarea>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="document.getElementById('postPrModal').style.display='none'" class="btn btn-secondary btn-sm">Cancel</button>
+                <button onclick="confirmPostToPR()" id="confirmPostBtn" class="btn btn-primary btn-sm">Post Comment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Past Analyses Drawer (bottom) -->
+    <div id="historyDrawer" class="border-t border-surface-light bg-surface" style="display:none;">
+        <div class="flex items-center justify-between px-4 py-1.5 cursor-pointer" onclick="toggleHistory()">
+            <span class="text-xs font-medium text-slate-400">Past Analyses</span>
+            <svg id="historyChevron" class="w-4 h-4 text-slate-400 transition-transform rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </div>
+        <div id="historyBody" class="px-4 pb-2 max-h-[150px] overflow-y-auto" style="display:none;">
+            <div id="historyList" class="space-y-1 text-xs"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pr-analyser.js?v={{ range(1,99999) | random }}"></script>
+{% endblock %}

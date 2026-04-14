@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% set active_page = "settings" %}
+
+{% block title %}Settings - Playwright Test Hub{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-4xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold text-white">Settings</h1>
+        <p class="text-sm text-slate-400 mt-1">Configure GitHub enterprises and repositories</p>
+    </div>
+
+    <!-- GitHub Enterprises -->
+    <div>
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">GitHub Enterprises</h2>
+            <button onclick="showAddEnterprise()" class="btn btn-primary btn-sm">+ Add Enterprise</button>
+        </div>
+        <div id="enterpriseList" class="space-y-3">
+            <div class="text-sm text-slate-500 py-8 text-center">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Enterprise Modal -->
+    <div id="enterpriseModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" style="display:none;">
+        <div class="bg-surface border border-surface-light rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <h3 id="modalTitle" class="text-lg font-bold text-white mb-4">Add Enterprise</h3>
+            <input type="hidden" id="modalEntId" value="">
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Enterprise Name</label>
+                    <input type="text" id="modalName" class="input mt-1" placeholder="e.g. Insights-Empowerment">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">GitHub API URL</label>
+                    <input type="text" id="modalApiUrl" class="input mt-1" placeholder="https://api.github.com" value="https://api.github.com">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Token Environment Variable</label>
+                    <input type="text" id="modalTokenVar" class="input mt-1" placeholder="e.g. GITHUB_TOKEN_IE">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5">
+                <button onclick="hideModal()" class="btn btn-secondary btn-sm">Cancel</button>
+                <button onclick="saveEnterprise()" class="btn btn-primary btn-sm">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Repo Modal -->
+    <div id="repoModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" style="display:none;">
+        <div class="bg-surface border border-surface-light rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-4">Add Repository</h3>
+            <input type="hidden" id="repoModalEntId" value="">
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Owner / Organization</label>
+                    <input type="text" id="repoModalOwner" class="input mt-1" placeholder="e.g. Insights-Empowerment">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Repository Name</label>
+                    <input type="text" id="repoModalName" class="input mt-1" placeholder="e.g. ie-web-portal">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5">
+                <button onclick="hideRepoModal()" class="btn btn-secondary btn-sm">Cancel</button>
+                <button onclick="saveRepo()" class="btn btn-primary btn-sm">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Release Notes Projects -->
+    <div>
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h2 class="text-lg font-semibold text-white">Release Notes Projects</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Connect SharePoint Excel files to track release items on the Dashboard</p>
+            </div>
+            <button onclick="showAddProject()" class="btn btn-primary btn-sm">+ Add Project</button>
+        </div>
+        <div id="rnProjectList" class="space-y-3">
+            <div class="text-sm text-slate-500 py-8 text-center">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Release Notes Project Modal -->
+    <div id="rnProjectModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" style="display:none;">
+        <div class="bg-surface border border-surface-light rounded-xl p-6 w-full max-w-lg shadow-2xl">
+            <h3 id="rnModalTitle" class="text-lg font-bold text-white mb-4">Add Release Notes Project</h3>
+            <input type="hidden" id="rnModalId" value="">
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Project Name</label>
+                    <input type="text" id="rnModalName" class="input mt-1" placeholder="e.g. SMRF Hub">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Mode</label>
+                    <select id="rnModalMode" class="input mt-1" onchange="toggleRnMode()">
+                        <option value="local">Local File (OneDrive Sync)</option>
+                        <option value="graph">Microsoft Graph API</option>
+                    </select>
+                    <p class="text-[10px] text-slate-500 mt-1" id="rnModeHint">Reads the Excel file directly from your local OneDrive-synced folder. No Azure credentials needed.</p>
+                </div>
+                <div id="rnLocalFields">
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Excel File Path (inside Docker)</label>
+                    <input type="text" id="rnModalPath" class="input mt-1 font-mono text-xs" placeholder="/app/release-notes/Your File.xlsx">
+                    <div id="rnPathValidation" class="mt-1.5"></div>
+                    <button onclick="validateRnPath()" class="btn btn-secondary btn-sm mt-1.5 text-[10px]">Validate File</button>
+                </div>
+                <div id="rnGraphFields" style="display:none;">
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Drive Item ID</label>
+                    <input type="text" id="rnModalDriveId" class="input mt-1 font-mono text-xs" placeholder="SharePoint drive item ID">
+                    <p class="text-[10px] text-slate-500 mt-1">Requires Azure AD credentials configured in <code class="text-slate-400">.env</code></p>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Sheet Tab Format</label>
+                    <select id="rnModalSheetFmt" class="input mt-1">
+                        <option value="%B %Y">Full Month + Year (e.g. April 2026)</option>
+                        <option value="%b %Y">Short Month + Year (e.g. Apr 2026)</option>
+                        <option value="%b-%Y">Short Month-Year (e.g. Apr-2026)</option>
+                        <option value="%B-%Y">Full Month-Year (e.g. April-2026)</option>
+                        <option value="%m-%Y">Numeric MM-YYYY (e.g. 04-2026)</option>
+                    </select>
+                </div>
+                <div class="border-t border-surface-light pt-3">
+                    <p class="text-xs text-slate-500 mb-2">PR column mapping (Excel columns containing PR info)</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">PR Number Column</label>
+                            <input type="text" id="rnModalColPR" class="input mt-1 uppercase" maxlength="2" placeholder="e.g. G (leave empty if not present)">
+                        </div>
+                        <div>
+                            <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">PR URL Column</label>
+                            <input type="text" id="rnModalColPRUrl" class="input mt-1 uppercase" maxlength="2" placeholder="e.g. K (leave empty if not present)">
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1">Enter the Excel column letter (A-Z). Leave empty if not present.</p>
+                </div>
+                <div class="border-t border-surface-light pt-3">
+                    <p class="text-xs text-slate-500 mb-2">GitHub repo mapping (for PR Analyser integration)</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Enterprise</label>
+                            <select id="rnModalEnterprise" class="input mt-1">
+                                <option value="">Select enterprise...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Repo Owner</label>
+                            <input type="text" id="rnModalRepoOwner" class="input mt-1" placeholder="e.g. org-name">
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Repository Name</label>
+                        <input type="text" id="rnModalRepoName" class="input mt-1" placeholder="e.g. smrf-hub">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5">
+                <button onclick="hideRnModal()" class="btn btn-secondary btn-sm">Cancel</button>
+                <button onclick="saveRnProject()" class="btn btn-primary btn-sm">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AWS Bedrock Configuration -->
+    <div>
+        <h2 class="text-lg font-semibold text-white mb-3">AWS Bedrock Configuration</h2>
+        <div class="card">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Region</label>
+                    <div class="input mt-1 bg-surface-dark cursor-not-allowed text-slate-300" id="awsRegion">--</div>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Model ID</label>
+                    <div class="input mt-1 bg-surface-dark cursor-not-allowed text-slate-300 text-xs" id="awsModel">--</div>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-3">AWS credentials are read from environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY). Configure them in your <code class="text-slate-400">.env</code> file.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/settings.js?v={{ range(1,99999) | random }}"></script>
+{% endblock %}

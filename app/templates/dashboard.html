@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+
+{% block title %}Dashboard - Playwright Test Hub{% endblock %}
+
+{% block content %}
+<div class="p-6 space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-white">Dashboard</h2>
+            <p class="text-sm text-slate-400 mt-1">Overview of your testing activity</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/ui" class="btn btn-primary">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                New UI Test
+            </a>
+            <a href="/api" class="btn btn-secondary">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                New API Test
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card">
+            <div class="text-sm text-slate-400">UI Test Runs</div>
+            <div class="text-3xl font-bold text-white mt-1">{{ stats.total_ui_runs }}</div>
+        </div>
+        <div class="card">
+            <div class="text-sm text-slate-400">API Test Runs</div>
+            <div class="text-3xl font-bold text-white mt-1">{{ stats.total_api_runs }}</div>
+        </div>
+        <div class="card">
+            <div class="text-sm text-green-400">Passed</div>
+            <div class="text-3xl font-bold text-green-400 mt-1">{{ stats.passed }}</div>
+        </div>
+        <div class="card">
+            <div class="text-sm text-red-400">Failed</div>
+            <div class="text-3xl font-bold text-red-400 mt-1">{{ stats.failed }}</div>
+        </div>
+    </div>
+
+    <!-- Release Notes Tracker -->
+    <div id="releaseNotesSection" style="display:none;">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="text-lg font-semibold text-white">Release Notes Tracker</h3>
+                <p class="text-xs text-slate-400 mt-0.5" id="rnMonthLabel">Current Month</p>
+            </div>
+            <button onclick="refreshReleaseNotes()" class="btn btn-secondary btn-sm" id="rnRefreshBtn">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Refresh
+            </button>
+        </div>
+
+        <!-- Project Cards -->
+        <div id="rnProjectCards" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4"></div>
+
+        <!-- Expanded Items Panel (shown when a count is clicked) -->
+        <div id="rnItemsPanel" class="card" style="display:none;">
+            <div class="flex items-center justify-between mb-3">
+                <h4 class="text-sm font-bold text-white" id="rnItemsTitle">--</h4>
+                <button onclick="closeItemsPanel()" class="text-slate-400 hover:text-white transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="rnItemsLoading" class="flex items-center justify-center py-6" style="display:none;">
+                <div class="spinner mr-2"></div>
+                <span class="text-sm text-slate-400">Loading items...</span>
+            </div>
+            <div id="rnItemsTable" style="display:none;">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-xs text-slate-400 uppercase tracking-wide border-b border-surface-light">
+                            <th class="py-2 px-3 text-left w-10"></th>
+                            <th class="py-2 px-3 text-left">Title / Description</th>
+                            <th class="py-2 px-3 text-center w-20">PR</th>
+                            <th class="py-2 px-3 text-left w-28">Status</th>
+                            <th class="py-2 px-3 text-right w-56">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rnItemsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Release Notes Not Configured Info -->
+    <div id="releaseNotesUnconfigured" style="display:none;">
+        <div class="card border-dashed border-slate-600">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-amber-500/20 rounded-lg">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-white">Release Notes Tracker</div>
+                    <div class="text-xs text-slate-400">No projects configured yet. Go to <a href="/settings" class="text-accent hover:text-accent-hover font-medium">Settings</a> to add your SharePoint Excel files.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+        <h3 class="text-lg font-semibold text-white mb-4">Quick Actions</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <a href="/ui" class="flex items-center gap-3 p-3 rounded-lg bg-surface-dark hover:bg-surface-light transition cursor-pointer">
+                <div class="p-2 bg-indigo-500/20 rounded-lg">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-white">Scan & Test UI</div>
+                    <div class="text-xs text-slate-400">Auto-detect selectors and run E2E tests</div>
+                </div>
+            </a>
+            <a href="/api" class="flex items-center gap-3 p-3 rounded-lg bg-surface-dark hover:bg-surface-light transition cursor-pointer">
+                <div class="p-2 bg-cyan-500/20 rounded-lg">
+                    <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-white">API Test Builder</div>
+                    <div class="text-xs text-slate-400">Build and chain API requests with assertions</div>
+                </div>
+            </a>
+            <a href="/reports" class="flex items-center gap-3 p-3 rounded-lg bg-surface-dark hover:bg-surface-light transition cursor-pointer">
+                <div class="p-2 bg-emerald-500/20 rounded-lg">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-white">View Reports</div>
+                    <div class="text-xs text-slate-400">Browse generated test reports</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Runs -->
+    <div class="card">
+        <h3 class="text-lg font-semibold text-white mb-4">Recent Test Runs</h3>
+        {% if recent_runs %}
+        <div class="space-y-2">
+            {% for run in recent_runs %}
+            <div class="flex items-center justify-between p-3 rounded-lg bg-surface-dark hover:bg-surface-light transition fade-in">
+                <div class="flex items-center gap-3">
+                    <span class="badge badge-{{ run.type }}">{{ run.type | upper }}</span>
+                    <div>
+                        <div class="text-sm font-medium text-white">{{ run.name }}</div>
+                        <div class="text-xs text-slate-400">{{ run.created_at }}</div>
+                    </div>
+                </div>
+                <span class="badge badge-{{ run.status }}">{{ run.status }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8 text-slate-400">
+            <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+            <p class="text-sm">No test runs yet. Start by creating a UI or API test.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/release-notes.js?v={{ range(1,99999) | random }}"></script>
+{% endblock %}

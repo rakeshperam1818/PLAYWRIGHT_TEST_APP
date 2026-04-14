@@ -1,0 +1,204 @@
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: all 0.15s ease;
+}
+
+.nav-link:hover {
+    background: #334155;
+    color: #e2e8f0;
+}
+
+.nav-link.active {
+    background: #6366f1;
+    color: #ffffff;
+}
+
+.card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: none;
+    outline: none;
+}
+
+.btn-primary {
+    background: #6366f1;
+    color: white;
+}
+.btn-primary:hover {
+    background: #818cf8;
+}
+.btn-primary:disabled {
+    background: #4f46e5;
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-secondary {
+    background: #334155;
+    color: #e2e8f0;
+}
+.btn-secondary:hover {
+    background: #475569;
+}
+
+.btn-success {
+    background: #059669;
+    color: white;
+}
+.btn-success:hover {
+    background: #10b981;
+}
+
+.btn-danger {
+    background: #dc2626;
+    color: white;
+}
+.btn-danger:hover {
+    background: #ef4444;
+}
+
+.btn-sm {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+}
+
+.input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 0.5rem;
+    color: #e2e8f0;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+.input:focus {
+    border-color: #6366f1;
+}
+
+.input-sm {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.8rem;
+}
+
+select.input {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem;
+}
+
+textarea.input {
+    resize: vertical;
+    min-height: 80px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+.badge-passed { background: #065f46; color: #4ade80; }
+.badge-failed { background: #7f1d1d; color: #f87171; }
+.badge-running { background: #1e3a5f; color: #60a5fa; }
+.badge-pending { background: #334155; color: #94a3b8; }
+.badge-error { background: #78350f; color: #fbbf24; }
+.badge-stopped { background: #78350f; color: #fb923c; }
+.badge-ui { background: #312e81; color: #a5b4fc; }
+.badge-api { background: #164e63; color: #67e8f9; }
+
+.browser-frame {
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    position: relative;
+}
+
+.browser-frame canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.tab-btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #94a3b8;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+}
+.tab-btn:hover { color: #e2e8f0; }
+.tab-btn.active {
+    color: #6366f1;
+    border-bottom-color: #6366f1;
+}
+
+.spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid #334155;
+    border-top-color: #6366f1;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.fade-in {
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.element-row:hover {
+    background: #334155;
+}
+
+.method-get { color: #4ade80; }
+.method-post { color: #fbbf24; }
+.method-put { color: #60a5fa; }
+.method-delete { color: #f87171; }
+.method-patch { color: #c084fc; }

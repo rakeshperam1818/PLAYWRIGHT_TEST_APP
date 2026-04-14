@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set active_page = "reports" %}
+
+{% block title %}Reports - Playwright Test Hub{% endblock %}
+
+{% block content %}
+<div class="p-6 space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-white">Test Reports</h2>
+            <p class="text-sm text-slate-400 mt-1">View and download generated test reports</p>
+        </div>
+        <div class="flex gap-2">
+            <select id="filterType" class="input w-36" onchange="filterReports()">
+                <option value="all">All Types</option>
+                <option value="ui">UI Tests</option>
+                <option value="api">API Tests</option>
+            </select>
+            <select id="filterStatus" class="input w-36" onchange="filterReports()">
+                <option value="all">All Status</option>
+                <option value="passed">Passed</option>
+                <option value="failed">Failed</option>
+            </select>
+        </div>
+    </div>
+
+    {% if reports %}
+    <div class="space-y-2" id="reportsList">
+        {% for report in reports %}
+        <div class="card report-row flex items-center justify-between hover:bg-surface-light transition cursor-pointer fade-in"
+             data-type="{{ report.test_type }}" data-status="{{ report.status }}">
+            <div class="flex items-center gap-4">
+                <span class="badge badge-{{ report.test_type }}">{{ report.test_type | upper }}</span>
+                <div>
+                    <div class="text-sm font-medium text-white">{{ report.name }}</div>
+                    <div class="text-xs text-slate-400">{{ report.created_at }} &middot; {{ report.total_steps }} steps</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="text-right text-xs">
+                    <span class="text-green-400">{{ report.passed_steps }} passed</span>
+                    {% if report.failed_steps > 0 %}
+                    <span class="text-slate-500">/</span>
+                    <span class="text-red-400">{{ report.failed_steps }} failed</span>
+                    {% endif %}
+                </div>
+                <span class="badge badge-{{ report.status }}">{{ report.status }}</span>
+                <div class="flex gap-1">
+                    <a href="/reports/view/{{ report.id }}" target="_blank" class="btn btn-secondary btn-sm">View</a>
+                    <a href="/reports/download/{{ report.id }}" class="btn btn-secondary btn-sm">Download</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card text-center py-12">
+        <svg class="w-16 h-16 mx-auto mb-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <p class="text-slate-400">No reports generated yet. Run a UI or API test to create one.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/reports.js"></script>
+{% endblock %}
